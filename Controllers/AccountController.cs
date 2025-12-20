@@ -1,5 +1,6 @@
 using BankApp.WebApi.Models.DTOs;
 using BankApp.WebApi.Services.Interface;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace BankApp.WebApi.Controllers
@@ -14,7 +15,8 @@ namespace BankApp.WebApi.Controllers
         {
             _accountServices = accountServices;
         }
-
+        
+        [AllowAnonymous]
         [HttpPost("create/{userId:guid}")]
         public async Task<IActionResult> Create(
             Guid userId,
@@ -31,6 +33,7 @@ namespace BankApp.WebApi.Controllers
             return Created(account.AccountId.ToString(), account);
         }
 
+        [AllowAnonymous]
         [HttpGet("get_myaccount/{accountId:guid}")]
         public async Task<IActionResult> Get(Guid accountId)
         {
@@ -51,6 +54,8 @@ namespace BankApp.WebApi.Controllers
             }
         }
 
+
+        [AllowAnonymous]
         [HttpGet("get_accounts/{userId:guid}")]
         public async Task<IActionResult> GetAll(Guid userId)
         {

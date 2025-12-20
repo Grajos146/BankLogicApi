@@ -11,17 +11,11 @@ public class RegisterDto
 
     public required string UserName { get; set; }
 
-    [EmailAddress]
     public required string EmailAddress { get; set; }
 
     // [EnumDataType(typeof(AccountType), ErrorMessage = "Invalid account type specified.")]
     // public AccountType AccountType { get; set; }
 
-    [RegularExpression(
-        "^(?=.*[a-zA-Z])(?=.*[0-9]).+$",
-        ErrorMessage = "Password must be alphanumeric."
-    )]
-    [MinLength(10)]
     public required string Password { get; set; }
 
     [Compare(nameof(Password), ErrorMessage = "Passwords do not match.")]
@@ -30,7 +24,7 @@ public class RegisterDto
     public required string PhoneNumber { get; set; }
 
     public DateOnly DateOfBirth { get; set; }
-    public Gender Gender { get; set; }
+    public required Gender Gender { get; set; }
     public required string Address { get; set; }
     public required string Country { get; set; }
     public required string MotherMaidenName { get; set; }

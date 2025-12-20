@@ -31,3 +31,38 @@ public class UserProfileDto
 
     public DateTime Created { get; set; } = DateTime.Now;
 }
+
+public class ProfilesDto
+{
+    public Guid UserId { get; set; }
+
+    public required string UserName { get; set; }
+
+    public required string UserEmail { get; set; }
+}
+
+public class UpdateProfileDto
+{
+    public string? LastName { get; set; }
+
+    public string? MiddleName { get; set; }
+
+    public string? FirstName { get; set; }
+    public string? UserName { get; set; }
+
+    public string? UserEmail { get; set; }
+
+    public string? PhoneNumber { get; set; }
+
+    public DateOnly? DateOfBirth { get; set; }
+
+    public string? Address { get; set; }
+
+    public Gender? Gender { get; set; }
+
+    public string? Country { get; set; }
+
+    public string? MotherMaidenName { get; set; }
+
+    public DateTime Updated { get; set; } = DateTime.Now;
+}

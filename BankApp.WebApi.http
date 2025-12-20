@@ -1,12 +1,16 @@
 ###
-
+# @name login
 POST http://localhost:5013/api/auth/login
 Content-Type: application/json
 
 {
-  "userNameorEmail": "RachellCampbell",
+  "userNameorEmail": "Bal",
   "password": "Gr@cluv14o"
 }
+
+###
+
+@authToken = {{login.response.body.accessToken}}
 
 ###
 
@@ -18,12 +22,12 @@ Content-Type: application/json
   "lastname": "Campbell",
   "middlename": "Anriise",
   "emailaddress": "example@gmail.com",
-  "username": "RachellCampbell",
-  "phoneNumber":"08034017741",
+  "username": "Bal",
+  "phoneNumber":"+2348103401774",
   "dateOfBirth":"2000-01-01",
   "gender": 2,
   "address": "No. 3, Lake Road, Davis County, Victoria 3021, Australia",
-  "country": "Australia",
+  "country": "Nigeria",
   "motherMaidenName": "Anriise-Sol",
   "password": "Gr@cluv14o",
   "confirmpassword": "Gr@cluv14o"
@@ -31,8 +35,9 @@ Content-Type: application/json
 
 ###
 
-POST http://localhost:5013/api/account/create/0D013670-0685-47F6-8AB6-5A5D297F1E27	
+POST http://localhost:5013/api/account/create/e7584b75-3689-4bae-447c-08de3f8a4264
 Content-Type: application/json
+Authorization: Bearer {{authToken}}
 
 {
   "accountType": 1
@@ -41,11 +46,35 @@ Content-Type: application/json
 ###
 
 GET http://localhost:5013/api/account/get_myaccount/19fea4a8-87be-4d38-9e85-01bfafa61734
-
+Authorization: Bearer {{authToken}}
 
 ###
-GET http://localhost:5013/api/account/get_accounts/0D013670-0685-47F6-8AB6-5A5D297F1E27	
-
+GET http://localhost:5013/api/account/get_accounts/	
+Authorization: Bearer {{authToken}}
 
 ###
 GET http://localhost:5013/api/profile/profile/E2D1F819-5AD4-4754-8BE7-A2FEB136F417
+Authorization: Bearer {{authToken}}
+
+###
+GET http://localhost:5013/api/profile/profiles
+Authorization: Bearer {{authToken}}
+
+###
+POST http://localhost:5013/api/profile/update/E2D1F819-5AD4-4754-8BE7-A2FEB136F417
+Content-Type: application/json
+Authorization: Bearer {{authToken}}
+
+{
+  "firstname": "Rachael",
+  "lastname": "Campbell",
+  "middlename": "Anriise",
+  "email": "example@gmail.com",
+  "username": "Adunni",
+  "phoneNumber":"0187954644",
+  "dateOfBirth":"1999-12-22",
+  "gender": 2,
+  "address": "No. 3, Lake Road, Davis County, Victoria 3021, Australia",
+  "country": "Australia",
+  "motherMaidenName": "Anriise-Sol"
+}

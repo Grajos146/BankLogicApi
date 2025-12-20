@@ -3,19 +3,22 @@ using BankApp.WebApi.Data;
 using BankApp.WebApi.Models.Entities;
 using BankApp.WebApi.Services;
 using BankApp.WebApi.Services.Interface;
+using BankApp.WebApi.Validators;
+using FluentValidation;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-builder.Services.AddControllers();
+//Add validators
+builder.Services.AddValidatorsFromAssemblyContaining<RegisterValidator>();
 
-// Configure DbContext
+// Add services to the container.
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlite(
-        builder.Configuration.GetConnectionString("DefaultConnection") ?? "Data Source=app.db"
-    )
+    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"))
 );
 
 // Add Identity services
@@ -31,48 +34,63 @@ builder
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
     });
 
-// // Configure JWT authentication
-// var jwtKey = builder.Configuration["Jwt:Key"];
-// var jwtIssuer = builder.Configuration["Jwt:Issuer"];
-// var jwtAudience = builder.Configuration["Jwt:Audience"];
+//Configuring JWT authentication
+builder
+    .Services.AddAuthentication(options =>
+    {
+        options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+        options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+        options.DefaultScheme = JwtBearerDefaults.AuthenticationScheme;
+    })
+    .AddJwtBearer(options =>
+    {
+        options.RequireHttpsMetadata = false;
+        options.SaveToken = true;
+        options.IncludeErrorDetails = true;
 
-// if (string.IsNullOrEmpty(jwtKey) || jwtKey.Length < 32)
-//     throw new InvalidOperationException("JWT Key is not configured or too short (min 32 chars).");
+        var key = builder.Configuration["JwtConfig:Key"];
+        if (string.IsNullOrEmpty(key))
+        {
+            throw new InvalidOperationException("JwtConfig:Key is missing from configuration.");
+        }
 
-// builder.Services.AddAuthentication(options =>
-// {
-//     options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
-//     options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
-// })
-// .AddJwtBearer(options =>
-// {
-//     options.RequireHttpsMetadata = false; // Set to true in production
-//     options.SaveToken = true;
-//     options.TokenValidationParameters = new TokenValidationParameters
-//     {
-//         ValidateIssuer = true,
-//         ValidateAudience = true,
-//         ValidateLifetime = true,
-//         ValidateIssuerSigningKey = true,
-//         ValidIssuer = jwtIssuer,
-//         ValidAudience = jwtAudience,
-//         IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey))
-//     };
-// });
+        var issuer = builder.Configuration["JwtConfig:Issuer"];
+        var audience = builder.Configuration["JwtConfig:Audience"];
+        if (string.IsNullOrEmpty(issuer) || string.IsNullOrEmpty(audience))
+        {
+            throw new InvalidOperationException(
+                "JwtConfig:Issuer or JwtConfig:Audience is missing from configuration."
+            );
+        }
 
-builder.Services.AddAuthorization();
+#pragma warning disable IDE0300 // Simplify collection initialization
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidIssuer = issuer,
+            ValidAudience = audience,
+            IssuerSigningKey = new SymmetricSecurityKey(Convert.FromBase64String(key)),
+            ValidateIssuer = true,
+            ValidateAudience = true,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+
+            ValidAlgorithms = new[] { SecurityAlgorithms.HmacSha512 },
+            ClockSkew = TimeSpan.Zero,
+        };
+#pragma warning restore IDE0300 // Simplify collection initialization
+    });
+
+builder.Services.AddAuthorization(options =>
+{
+    options.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build();
+});
 
 // Register application services
 builder.Services.AddScoped<IAccountServices, AccountServices>();
 builder.Services.AddScoped<IProfileServices, ProfileServices>();
+builder.Services.AddScoped<JwtService>();
 
 var app = builder.Build();
-
-// Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
-{
-    app.MapOpenApi();
-}
 
 // app.UseHttpsRedirection();
 

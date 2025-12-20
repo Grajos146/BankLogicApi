@@ -1,36 +1,40 @@
 using BankApp.WebApi.Data;
 using BankApp.WebApi.Models.DTOs;
 using BankApp.WebApi.Models.Entities;
+using BankApp.WebApi.Services;
+using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace BankApp.WebApi.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
     public class AuthController(
+        IValidator<RegisterDto> registervalidator,
         UserManager<ApplicationUser> userManager,
         SignInManager<ApplicationUser> signInManager,
-        ApplicationDbContext context
+        ApplicationDbContext context,
+        JwtService jwtService
     ) : ControllerBase
     {
+        private readonly IValidator<RegisterDto> _registervalidator = registervalidator;
         private readonly UserManager<ApplicationUser> _userManager = userManager;
         private readonly SignInManager<ApplicationUser> _signInManager = signInManager;
         private readonly ApplicationDbContext _context = context;
+        private readonly JwtService _jwtService = jwtService;
 
+        [AllowAnonymous]
         [HttpPost("register")]
         public async Task<IActionResult> Register([FromBody] RegisterDto dto)
         {
-            if (!ModelState.IsValid)
-                return BadRequest(ModelState);
+            var validationResult = await _registervalidator.ValidateAsync(dto);
 
-            // Validate password confirmation BEFORE creating the user
-            if (dto.Password != dto.ConfirmPassword)
-                return BadRequest(
-                    new { message = "Password and confirmation password do not match." }
-                );
+            if (!validationResult.IsValid)
+            {
+                return BadRequest(validationResult.ToDictionary());
+            }
 
             var user = new ApplicationUser
             {
@@ -75,30 +79,23 @@ namespace BankApp.WebApi.Controllers
             return Ok(new { message = "User registered successfully. Please log in." });
         }
 
-        [HttpPost("login")]
         [AllowAnonymous]
-        public async Task<IActionResult> Login([FromBody] LoginDto dto)
+        [HttpPost("login")]
+        public async Task<IActionResult> Login([FromBody] LoginRequest request, [FromServices] IValidator<LoginRequest> loginValidator)
         {
-            if (!ModelState.IsValid)
-                return BadRequest(ModelState);
+            var validationResult = await loginValidator.ValidateAsync(request);
 
-            var user = await _userManager.Users.FirstOrDefaultAsync(u =>
-                u.UserName == dto.UserNameorEmail || u.Email == dto.UserNameorEmail
-            );
+            if (!validationResult.IsValid)
+            {
+                return BadRequest(validationResult.ToDictionary());
+            }
 
-            if (user == null)
-                return Unauthorized(new { message = "User not found." });
+            var result = await _jwtService.Authenticate(request);
 
-            var result = await _signInManager.CheckPasswordSignInAsync(
-                user,
-                dto.Password,
-                lockoutOnFailure: false
-            );
-
-            if (!result.Succeeded)
+            if (result == null)
                 return Unauthorized(new { message = "Invalid username or password." });
 
-            return Ok(new { message = "Login successful." });
+            return Ok(result);
         }
     }
 }

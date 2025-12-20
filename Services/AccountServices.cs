@@ -33,8 +33,8 @@ public class AccountServices : IAccountServices
         if (!userExists)
             throw new InvalidOperationException($"User with ID {userId} does not exist.");
 
-        if (string.IsNullOrEmpty(userId.ToString()))
-            throw new ArgumentException("User ID cannot be null or empty.", nameof(userId));
+        if (userId == Guid.Empty)
+            throw new ArgumentException("User ID cannot be empty.", nameof(userId));
 
         var accountType = createAccountDto.AccountType;
 

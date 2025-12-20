@@ -19,11 +19,14 @@ public static class Mapping
 
     public static UserAccountResponseDto ToUserAccountResponseDto(this BankAccount account)
     {
-        var userEntity = account.User;
+        ArgumentNullException.ThrowIfNull(account);
+        var userEntity =
+            account.User
+            ?? throw new InvalidOperationException("User navigation property is not loaded.");
 
         return new UserAccountResponseDto
         {
-            UserId = userEntity!.Id,
+            UserId = userEntity.Id,
             FirstName = userEntity.FirstName,
             MiddleName = userEntity.MiddleName ?? string.Empty,
             LastName = userEntity.LastName,
@@ -50,43 +53,83 @@ public static class Mapping
         };
     }
 
-
     public static UserProfileDto ToUserProfileDto(this UserProfile profileEntity)
     {
-        var profile = profileEntity.User;
-        
+        ArgumentNullException.ThrowIfNull(profileEntity);
+        var user =
+            profileEntity.User
+            ?? throw new InvalidOperationException("User navigation property is not loaded.");
+
         return new UserProfileDto
         {
             ProfileId = profileEntity.ProfileId,
             UserId = profileEntity.UserId,
             Created = profileEntity.CreatedAt,
-          
-            FirstName = profile.FirstName,
-            LastName = profile.LastName,
-            MiddleName = profile.MiddleName,
-            UserName = profile.UserName,
-            UserEmail = profile.Email,
-            PhoneNumber = profile.PhoneNumber,
-            DateOfBirth = profile.DateOfBirth,
-            Address = profile.Address,
-            Gender = profile.Gender,
-            Country = profile.Country,
-            MotherMaidenName = profile.MotherMaidenName,
+            FirstName = user.FirstName,
+            LastName = user.LastName,
+            MiddleName = user.MiddleName,
+            UserName = user.UserName,
+            UserEmail = user.Email,
+            PhoneNumber = user.PhoneNumber,
+            DateOfBirth = user.DateOfBirth,
+            Address = user.Address,
+            Gender = user.Gender,
+            Country = user.Country,
+            MotherMaidenName = user.MotherMaidenName,
         };
     }
 
-    private static readonly Random _random = new Random();
+    public static ProfilesDto ToProfilesDto(this UserProfile profile)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+        var user =
+            profile.User
+            ?? throw new InvalidOperationException("User navigation property is not loaded.");
+
+        return new ProfilesDto
+        {
+            UserId = profile.UserId,
+            UserName = user.UserName,
+            UserEmail = user.Email,
+        };
+    }
+
+    public static UpdateProfileDto ToUpdateProfileDto(this UserProfile profileEntity)
+    {
+        ArgumentNullException.ThrowIfNull(profileEntity);
+        var user =
+            profileEntity.User
+            ?? throw new InvalidOperationException("User navigation property is not loaded.");
+
+        return new UpdateProfileDto
+        {
+            FirstName = user.FirstName,
+            LastName = user.LastName,
+            MiddleName = user.MiddleName,
+            UserName = user.UserName,
+            UserEmail = user.Email,
+            PhoneNumber = user.PhoneNumber,
+            DateOfBirth = user.DateOfBirth,
+            Address = user.Address,
+            Gender = user.Gender,
+            Country = user.Country,
+            MotherMaidenName = user.MotherMaidenName,
+            Updated = profileEntity.UpdatedAt,
+        };
+    }
+
+    private static readonly Random _random = new();
 
     public static string CreateAccountNumber()
     {
-        var accountNumber = string.Empty;
+        const int length = 10;
+        System.Text.StringBuilder accountNumberBuilder = new(length);
 
-        for (int i = 0; i < 10; i++)
+        for (int i = 0; i < length; i++)
         {
-            accountNumber += _random.Next(0, 10).ToString();
+            accountNumberBuilder.Append(_random.Next(0, 10));
         }
 
-        return accountNumber;
+        return accountNumberBuilder.ToString();
     }
-    
 }
